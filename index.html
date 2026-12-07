@@ -190,6 +190,23 @@ main{overscroll-behavior:contain}
     <h3>Apps to pause</h3>
     <div class="list" id="apps"></div>
     <p class="note">Test version: your apps aren't locked yet. In the App Store version, these apps are locked through Screen Time. Calls and emergency numbers always keep working.</p>
+    <div id="sc-box">
+    <h3>A pause moment, before every check</h3>
+    <div class="note" style="margin-top:0">
+      <p style="margin:0 0 8px">Until the App Store version is ready, your iPhone's Shortcuts app can stop you for a second each time you open a checking app. It shows a calm sentence and asks: let it go, or open anyway?</p>
+      <ol id="sc-steps" style="margin:0;padding-left:20px;line-height:1.5">
+        <li>Open the <b>Shortcuts</b> app, tap <b>Automation</b>, then <b>+</b> (New Automation).</li>
+        <li>Choose <b>App</b>. Pick the apps you check (Instagram, WhatsApp, Find My…). Keep <b>Is Opened</b> on and choose <b>Run Immediately</b>. Tap <b>Next</b>, then <b>New Blank Automation</b>.</li>
+        <li>Add the action <b>Text</b>. Tap <b>Copy sentences</b> below and paste them into it.</li>
+        <li>Add <b>Split Text</b> (it splits by New Lines).</li>
+        <li>Add <b>Get Item from List</b> and set it to <b>Random Item</b>.</li>
+        <li>Add <b>Choose from Menu</b>. Tap its question and pick <b>Item from List</b>. Name the two options <b>Let it go</b> and <b>Open anyway</b>.</li>
+        <li>Under <b>Let it go</b>, add <b>Go to Home Screen</b>. Leave <b>Open anyway</b> empty. Tap <b>Done</b>.</li>
+      </ol>
+      <p class="small" style="margin:8px 0 10px">Names can differ a little per iOS version.</p>
+      <button class="btn ghost" id="sc-copy">Copy sentences</button>
+    </div>
+    </div>
     <h3>Evening wind-down</h3>
     <div class="list set">
       <label for="wd-on"><span>Remind me to pause in the evening</span><input class="sw" type="checkbox" id="wd-on"></label>
@@ -418,6 +435,12 @@ function renderSetup(){
 $("durs").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;S.mins=+b.dataset.d;save();renderSetup()});
 $("apps").addEventListener("change",e=>{const a=e.target.dataset.a;S.apps=e.target.checked?[...S.apps,a]:S.apps.filter(x=>x!==a);save()});
 $("apps").addEventListener("click",e=>{if(e.target.closest("#pick"))native("pick")});
+if(NATIVE)$("sc-box").hidden=true;
+$("sc-copy").addEventListener("click",async()=>{
+ const txt=SENT.join("\n");
+ try{await navigator.clipboard.writeText(txt);toast("Sentences copied. Paste them into the Text action.")}
+ catch(e){const t=document.createElement("textarea");t.value=txt;t.setAttribute("readonly","");t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();t.setSelectionRange(0,txt.length);let ok=false;try{ok=document.execCommand("copy")}catch(_){}t.remove();toast(ok?"Sentences copied. Paste them into the Text action.":"Copying didn't work here. Try again from Safari.")}
+});
 $("go").addEventListener("click",()=>{
  if(NATIVE){if(!nCount){native("pick");toast("First choose which apps to pause.");return}native("block",{minutes:S.mins})}
  S.total=S.mins*60;S.end=Date.now()+S.total*1000;save();$("quote").textContent=pick(SENT);renderPause()});
