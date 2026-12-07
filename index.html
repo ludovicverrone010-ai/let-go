@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Let Go">
+<meta name="apple-mobile-web-app-title" content="Letlight">
 <meta name="theme-color" content="#f6f3ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14112a" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Let Go</title>
+<title>Letlight</title>
 <style>
 /* VOICE everyday and tender: calm, few hues, lots of air, plain short words
    IDEA dusk: the hour overthinking starts, turned into a calm evening sky; the wall is the one heavy thing
@@ -104,6 +104,24 @@ input[type=range]{width:100%;accent-color:var(--pri);height:44px}
 .code span{font-size:28px;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums}
 #cin{width:100%;font:inherit;font-size:24px;letter-spacing:.2em;text-align:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--sur);color:var(--ink);font-variant-numeric:tabular-nums}
 .cmsg{min-height:1.5em;text-align:center;font-size:15px;margin:10px 0}
+.urge{margin:-4px 0 6px}
+.x{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:20px;cursor:pointer}
+.card{position:relative}
+.ustep h2{text-align:center}
+.orb.sm{width:150px;height:150px}
+.breath.sm{width:150px;height:150px;margin:12px auto 14px}
+.lbl{font-weight:600;margin:18px 0 8px}
+.ins{background:var(--sur);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.ins p{margin:0 0 10px}
+.ins p:last-child{margin:0}
+.bars{margin:14px 0 4px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--pri)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.recent{list-style:none;padding:0;margin:12px 0 0}
+.recent li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:9px 0;font-size:15px}
+.recent li span:last-child{color:var(--mut);white-space:nowrap}
+.light{font-size:14px;color:var(--mut);margin:6px 0 0}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;max-width:90vw;z-index:10;text-align:center}
 .toast[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.orb{transition:none}.sw,.sw::after{transition:none}}
@@ -118,6 +136,7 @@ input[type=range]{width:100%;accent-color:var(--pri);height:44px}
   <div id="p-idle">
     <p class="mut">Feel the urge to check? Pause it instead.</p>
     <button class="ring pausebtn" id="go" aria-label="Start pause"><span class="c"><span class="big">Pause</span><span id="go-sub">30 minutes</span></span></button>
+    <button class="btn ghost urge" id="urge-go">I feel the urge right now</button>
     <h3>For how long?</h3>
     <div class="chips" id="durs"></div>
     <h3>Apps to pause</h3>
@@ -180,9 +199,12 @@ input[type=range]{width:100%;accent-color:var(--pri);height:44px}
   <div class="wallbox">
     <div class="wallhd"><span class="big" id="bricks">0</span><span class="mut" id="wall-w">bricks between you</span></div>
     <div class="fig"><svg id="wall" aria-label="Your wall"></svg></div>
+    <p class="light" id="light-w"></p>
     <div class="duo"><button class="btn line" id="add">I checked anyway</button><button class="btn" id="rem">I let an urge go</button></div>
-    <div class="stats"><div class="stat"><b id="s-let">0</b><span>urges let go</span></div><div class="stat"><b id="s-chk">0</b><span>times checked</span></div></div>
+    <div class="stats"><div class="stat"><b id="s-let">0</b><span>urges let go</span></div><div class="stat"><b id="s-chk">0</b><span>honest check-ins</span></div></div>
   </div>
+  <h3>Your patterns</h3>
+  <div class="ins" id="ins"></div>
   <h3>Why control builds a wall</h3>
   <div class="cards" id="cards">
     <article><h4>Overthinking feels like protection.</h4><p>Your mind replays every scenario to keep you safe. But no amount of thinking makes the future certain. It only takes away your peace today.</p></article>
@@ -220,6 +242,31 @@ input[type=range]{width:100%;accent-color:var(--pri);height:44px}
     </div>
   </div>
 </div>
+<div class="sheet" id="usheet" role="dialog" aria-modal="true" aria-labelledby="u-q" hidden>
+  <div class="card">
+    <button class="x" id="u-x" aria-label="Close">×</button>
+    <div class="ustep" id="u1">
+      <h2>First, one breath</h2>
+      <div class="breath sm"><div class="orb sm" id="u-orb"><span id="u-orb-t">Breathe in</span></div></div>
+      <button class="btn" id="u-next1" disabled>Wait 10 seconds</button>
+    </div>
+    <div class="ustep" id="u2" hidden>
+      <p class="line-q" id="u-q"></p>
+      <p class="lbl">What set it off?</p>
+      <div class="chips" id="u-trig"></div>
+      <p class="lbl"><label for="u-str">How strong is it? <b id="u-str-o">6</b>/10</label></p>
+      <input type="range" id="u-str" min="0" max="10" value="6">
+      <button class="btn" id="u-next2" style="margin-top:14px">Next</button>
+    </div>
+    <div class="ustep" id="u3" hidden>
+      <h2>What do you choose?</h2>
+      <p class="mut" style="text-align:center">Whatever you pick, you're noticing it. That already counts.</p>
+      <button class="btn" id="u-let">Let it go</button>
+      <button class="btn ghost" id="u-pause">Let it go and pause my apps</button>
+      <button class="btn line" id="u-check">I'll check anyway</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -235,7 +282,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const pick=(arr,not)=>{let s;do{s=arr[rnd(arr.length)]}while(arr.length>1&&s===not);return s};
 
-let S={mins:30,apps:["Instagram","WhatsApp","Snapchat","Find My"],end:null,total:0,bricks:0,let:0,chk:0,parked:[],letter:"",tab:"pause",tool:"breathe"};
+let S={mins:30,apps:["Instagram","WhatsApp","Snapchat","Find My"],end:null,total:0,bricks:0,let:0,chk:0,parked:[],letter:"",tab:"pause",tool:"breathe",log:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem("letgo-v1")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("letgo-v1",JSON.stringify(S))}catch(e){}};
 let tt=0;
@@ -271,7 +318,7 @@ function renderPause(){
  }
 }
 function finish(){
- const m=Math.round(S.total/60);S.end=null;S.let++;S.bricks=Math.max(0,S.bricks-1);save();
+ const m=Math.round(S.total/60);S.end=null;record("let",null,null,"pause");
  $("p-idle").hidden=true;$("p-active").hidden=true;$("p-done").hidden=false;
  $("done-t").textContent=`You let it go for ${m} minutes.`;
 }
@@ -294,7 +341,7 @@ cin.addEventListener("input",()=>{
  if(v.length-last.length>1)v=last;
  cin.value=v;last=v;$("cmsg").textContent="";
  if(v.length===15){
-  if(v===code){S.end=null;S.bricks++;S.chk++;save();closeSheet();renderPause();toast("Unlocked. A brick went up. No blame, just notice it.")}
+  if(v===code){S.end=null;record("check",null,null,"unlock");closeSheet();renderPause();toast("Unlocked. A brick went up. No blame, just notice it.")}
   else{newCode();$("cmsg").textContent="Not quite. Here's a new code."}
  }
 });
@@ -329,7 +376,12 @@ function drawWall(){
  const show=Math.max(n,12);
  let rows=0,c=0;while(c<show){c+=rows%2?per-1:per;rows++}
  const bw=(W-gap)/per,bh=Math.min(bw*.45,(H-12)/Math.max(rows,4));
- let out=`<line x1="0" x2="${W}" y1="${H-1}" y2="${H-1}" stroke="var(--line)" stroke-width="2"/>`;
+ /* the sun rises a little with every urge you let go (full height after 15) */
+ const glow=Math.min(1,S.let/15),r=Math.min(W,H)*.2,cy=H-r*.4-glow*(H*.62);
+ let out=`<defs><radialGradient id="sun"><stop offset="0" stop-color="var(--peach)" stop-opacity="${(.55+.45*glow).toFixed(2)}"/><stop offset="1" stop-color="var(--peach)" stop-opacity="0"/></radialGradient></defs>`+
+  `<circle cx="${W/2}" cy="${cy.toFixed(1)}" r="${(r*2.2).toFixed(1)}" fill="url(#sun)"/>`+
+  `<circle cx="${W/2}" cy="${cy.toFixed(1)}" r="${(r*.75).toFixed(1)}" fill="var(--peach)" opacity="${(.45+.5*glow).toFixed(2)}"/>`+
+  `<line x1="0" x2="${W}" y1="${H-1}" y2="${H-1}" stroke="var(--line)" stroke-width="2"/>`;
  let i=0;
  for(let r=0;r<rows;r++){
   const cnt=r%2?per-1:per,off=r%2?bw/2:0,y=H-2-(r+1)*bh;
@@ -342,17 +394,83 @@ function drawWall(){
  wsvg.innerHTML=out;
  $("bricks").textContent=n;$("wall-w").textContent=n===0?"No wall between you right now":n===1?"brick between you":"bricks between you";
  $("s-let").textContent=S.let;$("s-chk").textContent=S.chk;
+ $("light-w").textContent=S.let===0?"Every urge you let go lets a little more light through.":`${S.let} ${S.let===1?"urge":"urges"} let go. The sun rises with each one.`;
 }
 const wro=new ResizeObserver(drawWall);wro.observe(wsvg);
-$("add").addEventListener("click",()=>{S.bricks++;S.chk++;save();drawWall();toast("Thanks for being honest. That's a step too.")});
-$("rem").addEventListener("click",()=>{S.let++;S.bricks=Math.max(0,S.bricks-1);save();drawWall();toast("Well done. A brick came down.")});
+
+/* every urge, pause and unlock is recorded, so patterns can show up */
+function record(act,trig,str,src){
+ S.log.push({t:Date.now(),act,trig,str,src});
+ if(S.log.length>500)S.log=S.log.slice(-500);
+ if(act==="let"){S.let++;S.bricks=Math.max(0,S.bricks-1)}else{S.chk++;S.bricks++}
+ save();drawWall();renderIns();
+}
+const TRIG=["No reply","Online but quiet","They went out","Social media","After a fight","Just a feeling"];
+const PART=h=>h>=6&&h<12?"morning":h>=12&&h<18?"afternoon":h>=18&&h<23?"evening":"night";
+const DAY=t=>new Date(t).toLocaleDateString("en-US",{weekday:"long"});
+const most=arr=>{const m={};arr.forEach(x=>m[x]=(m[x]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+function renderIns(){
+ const L=S.log,urges=L.filter(e=>e.src==="urge"||e.src==="log");
+ if(L.length<3){$("ins").innerHTML=`<p class="mut">After a few check-ins, your patterns show up here: when the urge is strongest, what sets it off, and how often you let it go.</p>`;return}
+ const lets=L.filter(e=>e.act==="let").length,pct=Math.round(lets/L.length*100);
+ const parts=most(urges.map(e=>PART(new Date(e.t).getHours()))),days=most(urges.map(e=>DAY(e.t)));
+ const trig=most(urges.filter(e=>e.trig).map(e=>e.trig)),top=trig.length?trig[0][1]:1;
+ const strs=urges.filter(e=>e.str!=null).map(e=>e.str);
+ const avg=strs.length?(strs.reduce((a,b)=>a+b,0)/strs.length).toFixed(1):null;
+ let h=`<p>You let <b>${lets} of ${L.length}</b> moments go (${pct}%).</p>`;
+ if(parts.length)h+=`<p>Your urge comes most often in the <b>${parts[0][0]}</b>${days.length&&days[0][1]>1?`, especially on <b>${days[0][0]}s</b>`:""}.</p>`;
+ if(avg)h+=`<p>Average strength: <b>${avg}/10</b>.</p>`;
+ if(trig.length)h+=`<div class="bars">${trig.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${Math.round(v/top*100)}%"></i><b>${v}</b></div>`).join("")}</div>`;
+ const rec=L.slice(-5).reverse();
+ h+=`<ul class="recent">${rec.map(e=>{const d=new Date(e.t);return `<li><span>${e.trig?esc(e.trig):e.src==="pause"?"Pause completed":e.src==="unlock"?"Unlocked early":"Check-in"}${e.str!=null?" · "+e.str+"/10":""}</span><span>${d.toLocaleDateString("en-US",{weekday:"short"})} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${e.act==="let"?"let go":"checked"}</span></li>`}).join("")}</ul>`;
+ $("ins").innerHTML=h;
+}
+
+/* the urge moment: one breath, a question, then a choice (or a quick log from the wall) */
+let uMode="urge",uAct="let",uTrig=null,uT=0;
+function uShow(n){["u1","u2","u3"].forEach((id,i)=>$(id).hidden=i!==n-1)}
+function openUrge(mode,act){
+ uMode=mode;uAct=act||"let";uTrig=null;$("u-str").value=6;$("u-str-o").textContent=6;
+ $("u-trig").innerHTML=TRIG.map(t=>`<button class="chip" data-g="${t}" aria-pressed="false">${t}</button>`).join("");
+ $("u-q").textContent=mode==="urge"?pick(SENT):act==="let"?"Well done. What was the urge about?":"Thanks for being honest. What set it off?";
+ $("u-next2").textContent=mode==="urge"?"Next":"Save";
+ $("usheet").hidden=false;
+ if(mode==="urge")uBreath();else uShow(2);
+}
+function uBreath(){
+ uShow(1);clearTimeout(uT);const o=$("u-orb"),b=$("u-next1");b.disabled=true;
+ o.style.transitionDuration="0s";o.style.transform="scale(.55)";
+ let left=10;b.textContent="Wait "+left+" seconds";
+ requestAnimationFrame(()=>{o.style.transitionDuration=reduce?"0s":"4s";o.style.transform="scale(1)";$("u-orb-t").textContent="Breathe in"});
+ const tick=()=>{left--;if(left===6){o.style.transitionDuration=reduce?"0s":"6s";o.style.transform="scale(.55)";$("u-orb-t").textContent="Breathe out"}
+  if(left<=0){b.disabled=false;b.textContent="Next";$("u-orb-t").textContent="Good";return}
+  b.textContent="Wait "+left+(left===1?" second":" seconds");uT=setTimeout(tick,1000)};
+ uT=setTimeout(tick,1000);
+}
+const closeU=()=>{clearTimeout(uT);$("usheet").hidden=true};
+$("u-x").addEventListener("click",closeU);
+$("u-next1").addEventListener("click",()=>uShow(2));
+$("u-trig").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;uTrig=uTrig===b.dataset.g?null:b.dataset.g;document.querySelectorAll("#u-trig .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.g===uTrig))});
+$("u-str").addEventListener("input",e=>$("u-str-o").textContent=e.target.value);
+$("u-next2").addEventListener("click",()=>{
+ if(uMode==="urge"){uShow(3);return}
+ record(uAct,uTrig,+$("u-str").value,"log");closeU();
+ toast(uAct==="let"?"Well done. A brick came down.":"Thanks for being honest. Noticing is a step too.");
+});
+const uStr=()=>+$("u-str").value;
+$("u-let").addEventListener("click",()=>{record("let",uTrig,uStr(),"urge");closeU();toast("You let it go. A brick came down.");tab("calm")});
+$("u-pause").addEventListener("click",()=>{record("let",uTrig,uStr(),"urge");closeU();tab("pause");$("go").click()});
+$("u-check").addEventListener("click",()=>{record("check",uTrig,uStr(),"urge");closeU();toast("Okay. No blame. Notice how you feel after.")});
+$("urge-go").addEventListener("click",()=>openUrge("urge"));
+$("add").addEventListener("click",()=>openUrge("log","check"));
+$("rem").addEventListener("click",()=>openUrge("log","let"));
 const cards=$("cards");
 const cstep=d=>cards.scrollBy({left:d*cards.clientWidth*.88,behavior:reduce?"auto":"smooth"});
 $("c-prev").addEventListener("click",()=>cstep(-1));$("c-next").addEventListener("click",()=>cstep(1));
 cards.addEventListener("keydown",e=>{if(e.key==="ArrowRight")cstep(1);if(e.key==="ArrowLeft")cstep(-1)});
 cards.tabIndex=0;
 
-renderSetup();renderPause();renderTool();renderParked();renderLetter();tab(S.tab||"pause");
+renderSetup();renderPause();renderTool();renderParked();renderLetter();renderIns();tab(S.tab||"pause");
 try{if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
