@@ -394,15 +394,33 @@ const TITLES={pause:"Stop controlling",calm:"Calm down",learn:"Learn",wall:"Your
 function tab(v){S.tab=v;save();document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===v));$("ttl").textContent=TITLES[v];$("main").scrollTop=0;if(v==="wall")drawWall();if(v==="learn")renderCourse();if(v==="pause")renderBanners()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.tab)});
 
+/* iPhone app: real blocking through Screen Time (only inside the App Store version) */
+const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.letlight);
+let nCount=0;
+function native(cmd,extra){if(NATIVE)try{window.webkit.messageHandlers.letlight.postMessage(Object.assign({cmd},extra||{}))}catch(e){}}
+window.letlightNative={onEvent(e){
+ if(e.type==="status"){nCount=e.count||0;renderSetup()}
+ else if(e.type==="blockFailed"){S.end=null;save();renderPause();toast(e.message)}
+ else if(e.type==="error")toast(e.message);
+}};
+if(NATIVE){DURS.splice(0,DURS.length,15,30,60,120);if(S.mins<15)S.mins=15}
+
 /* pause setup */
 function renderSetup(){
+ if(NATIVE){
+  $("apps").innerHTML=`<button class="btn ghost" id="pick" style="width:100%">${nCount?`Change apps (${nCount} chosen)`:"Choose apps to pause"}</button>`;
+  $("apps").nextElementSibling.textContent="Tip: don't pick Phone or Messages. Calls and emergency numbers always keep working.";
+ }
  $("durs").innerHTML=DURS.map(d=>`<button class="chip" data-d="${d}" aria-pressed="${S.mins===d}">${d<60?d+" min":d/60+(d===60?" hour":" hours")}</button>`).join("");
  $("go-sub").textContent=S.mins<60?S.mins+" minutes":S.mins/60+(S.mins===60?" hour":" hours");
- $("apps").innerHTML=APPS.map((a,i)=>`<label for="ap${i}"><span>${a}</span><input class="sw" type="checkbox" id="ap${i}" data-a="${a}" ${S.apps.includes(a)?"checked":""}></label>`).join("");
+ if(!NATIVE)$("apps").innerHTML=APPS.map((a,i)=>`<label for="ap${i}"><span>${a}</span><input class="sw" type="checkbox" id="ap${i}" data-a="${a}" ${S.apps.includes(a)?"checked":""}></label>`).join("");
 }
 $("durs").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;S.mins=+b.dataset.d;save();renderSetup()});
 $("apps").addEventListener("change",e=>{const a=e.target.dataset.a;S.apps=e.target.checked?[...S.apps,a]:S.apps.filter(x=>x!==a);save()});
-$("go").addEventListener("click",()=>{S.total=S.mins*60;S.end=Date.now()+S.total*1000;save();$("quote").textContent=pick(SENT);renderPause()});
+$("apps").addEventListener("click",e=>{if(e.target.closest("#pick"))native("pick")});
+$("go").addEventListener("click",()=>{
+ if(NATIVE){if(!nCount){native("pick");toast("First choose which apps to pause.");return}native("block",{minutes:S.mins})}
+ S.total=S.mins*60;S.end=Date.now()+S.total*1000;save();$("quote").textContent=pick(SENT);renderPause()});
 
 /* pause running */
 let qi=0;
@@ -419,7 +437,7 @@ function renderPause(){
  }
 }
 function finish(){
- const m=Math.round(S.total/60);S.end=null;record("let",null,null,"pause");
+ const m=Math.round(S.total/60);S.end=null;native("unblock");record("let",null,null,"pause");
  $("p-idle").hidden=true;$("p-active").hidden=true;$("p-done").hidden=false;
  $("done-t").textContent=`You let it go for ${m} minutes.`;
 }
@@ -442,7 +460,7 @@ cin.addEventListener("input",()=>{
  if(v.length-last.length>1)v=last;
  cin.value=v;last=v;$("cmsg").textContent="";
  if(v.length===15){
-  if(v===code){S.end=null;record("check",null,null,"unlock");closeSheet();renderPause();toast("Unlocked. A brick went up. No blame, just notice it.")}
+  if(v===code){S.end=null;native("unblock");record("check",null,null,"unlock");closeSheet();renderPause();toast("Unlocked. A brick went up. No blame, just notice it.")}
   else{newCode();$("cmsg").textContent="Not quite. Here's a new code."}
  }
 });
@@ -597,7 +615,7 @@ const standalone=()=>navigator.standalone===true||matchMedia("(display-mode: sta
 function renderBanners(){
  let h="";
  if(inWind()&&!(S.end&&S.end>Date.now())&&S.windSkip!==today())h+=`<div class="banner"><b>It's your wind-down time</b><p>Evenings are often when the urge is strongest. Want to pause for an hour?</p><div class="row"><button class="btn" id="wd-go">Pause 1 hour</button><button class="btn ghost" id="wd-skip">Not tonight</button></div></div>`;
- if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!standalone()&&!S.hintGone)h+=`<div class="banner"><b>Put Letlight on your Home Screen</b><p>Tap the Share button in Safari, then "Add to Home Screen". It then opens like a real app.</p><div class="row"><button class="btn ghost" id="hint-x">Got it</button></div></div>`;
+ if(!NATIVE&&/iP(hone|ad|od)/.test(navigator.userAgent)&&!standalone()&&!S.hintGone)h+=`<div class="banner"><b>Put Letlight on your Home Screen</b><p>Tap the Share button in Safari, then "Add to Home Screen". It then opens like a real app.</p><div class="row"><button class="btn ghost" id="hint-x">Got it</button></div></div>`;
  $("banners").innerHTML=h;
 }
 $("banners").addEventListener("click",e=>{
@@ -651,6 +669,7 @@ $("redo").addEventListener("click",openOnb);
 
 renderSetup();renderPause();renderTool();renderParked();renderLetter();renderIns();renderWind();renderBanners();tab(S.tab||"pause");
 if(!S.onb)openOnb();
+native("status");
 try{if("serviceWorker" in navigator&&location.protocol==="https:"&&window.top===window)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
